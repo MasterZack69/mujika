@@ -25,9 +25,12 @@ export class Marquee {
         this.actor.connect('notify::mapped', () => this.sync());
     }
 
-    set(text) {
-        if (this.label.text === text)
+    set(text, playing) {
+        this.playing = playing;
+        if (this.label.text === text) {
+            this.syncPlayback();
             return;
+        }
         this.label.text = text;
         this.copy.text = text;
         this.distance = null;
@@ -52,5 +55,14 @@ export class Marquee {
             mode: Clutter.AnimationMode.LINEAR,
             repeatCount: -1,
         });
+        this.syncPlayback();
+    }
+
+    syncPlayback() {
+        const scroll = this.row.get_transition('translation-x');
+        if (this.playing)
+            scroll?.start();
+        else
+            scroll?.pause();
     }
 }

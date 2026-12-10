@@ -126,13 +126,14 @@ export default class Mujika extends Extension {
             this.resetSwipe();
         this.player = player;
         this.button.visible = Boolean(player);
-        this.cover.set(player?.track.art ?? '');
+        const playing = player?.status === 'Playing';
+        this.cover.set(player?.track.art ?? '', playing);
         if (!player)
             return;
         const {title, artist} = player.track;
         const text = [title, artist].filter(Boolean).join(' - ').replace(/\s+/g, ' ').trim();
         this.button.accessible_name = text;
-        this.marquee.set(text);
+        this.marquee.set(text, playing);
     }
 
     async watch(cancel) {

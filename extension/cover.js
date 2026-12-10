@@ -1,3 +1,4 @@
+import Clutter from 'gi://Clutter';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -41,12 +42,18 @@ function circularIcon(image) {
 export class Cover {
     constructor(icon) {
         this.icon = icon;
+        icon.set_pivot_point(0.5, 0.5);
         this.session = new Soup.Session({timeout: 10});
     }
 
-    async set(url) {
-        if (this.url === url)
+    async set(url, playing) {
+        this.playing = playing;
+        if (this.url === url) {
+            this.syncRotation();
             return;
+        }
+        this.icon.remove_transition('rotation-angle-z');
+        this.icon.rotation_angle_z = 0;
         this.url = url;
         this.request?.cancel();
         this.icon.icon_name = 'audio-x-generic-symbolic';
@@ -69,8 +76,16 @@ export class Cover {
             }
             const image = await readAsync(GdkPixbuf.Pixbuf, 'new_from_stream_at_scale_async', 'new_from_stream_finish',
                 stream, 64, 64, true, request);
-            if (!request.is_cancelled())
+            if (!request.is_cancelled()) {
                 this.icon.gicon = circularIcon(image);
+                this.icon.ease({
+                    rotation_angle_z: 360,
+                    duration: 18000,
+                    mode: Clutter.AnimationMode.LINEAR,
+                    repeatCount: -1,
+                });
+                this.syncRotation();
+            }
         } catch (error) {
             if (!request.is_cancelled())
                 console.debug(`Mujika cover: ${error.message}`);
@@ -78,6 +93,14 @@ export class Cover {
             if (stream)
                 await readAsync(stream, 'close_async', 'close_finish', GLib.PRIORITY_DEFAULT, null).catch(() => {});
         }
+    }
+
+    syncRotation() {
+        const spin = this.icon.get_transition('rotation-angle-z');
+        if (this.playing)
+            spin?.start();
+        else
+            spin?.pause();
     }
 
     destroy() {
