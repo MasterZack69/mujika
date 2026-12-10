@@ -1,6 +1,6 @@
 # Mujika
 
-A now-playing pill for GNOME Shell. Like all the other extensions by me, this one too is made as per my personalization.
+A now-playing music pill for GNOME Shell. Like all the other extensions by me, this one too is made as per my personalization.
 
 | Touchpad | Action |
 | --- | --- |

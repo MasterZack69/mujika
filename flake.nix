@@ -1,5 +1,5 @@
 {
-  description = "A now-playing pill for the GNOME shell";
+  description = "A now-playing music pill for the GNOME shell";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
