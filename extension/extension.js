@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -91,22 +92,33 @@ export default class Mujika extends Extension {
         const player = this.player;
         if (!player)
             return;
+        const time = global.get_current_time();
         const id = player.desktop.replace(/\.desktop$/, '') + '.desktop';
         const app = player.desktop && Shell.AppSystem.get_default().lookup_app(id);
-        const windows = app ? app.get_windows() : [];
-        if (windows.length === 1) {
-            Main.activateWindow(windows[0]);
-            return;
-        }
-        try {
-            await this.call(ROOT, 'Raise');
-        } catch {
-            if (player.owner === this.player?.owner) {
-                const window = app && app.get_windows()[0];
-                if (window)
-                    Main.activateWindow(window);
+        let windows = app ? app.get_windows() : [];
+
+        if (windows.length !== 1) {
+            try {
+                const reply = await Gio.DBus.session.call('org.freedesktop.DBus',
+                    '/org/freedesktop/DBus', 'org.freedesktop.DBus', 'GetConnectionUnixProcessID',
+                    new GLib.Variant('(s)', [player.owner]), new GLib.VariantType('(u)'),
+                    Gio.DBusCallFlags.NONE, 2000, this.cancel);
+                const [pid] = reply.deepUnpack();
+                const ordered = global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null);
+                const owned = ordered.filter(window => window.get_pid() === pid);
+                if (owned.length)
+                    windows = owned;
+            } catch (error) {
+                console.debug(`Mujika player lookup: ${error.message}`);
             }
         }
+        if (player.owner !== this.player?.owner)
+            return;
+        if (windows.length) {
+            Main.activateWindow(windows[0], time);
+            return;
+        }
+        this.call(ROOT, 'Raise').catch(error => console.debug(`Mujika Raise: ${error.message}`));
     }
 
     show(player) {
