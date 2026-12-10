@@ -22,13 +22,13 @@ export class Marquee {
         this.actor.connect('notify::allocation', () => this.sync());
         this.label.connect('notify::allocation', () => this.sync());
         this.copy.connect('notify::allocation', () => this.sync());
-        this.actor.connect('notify::mapped', () => this.sync());
+        this.row.connect('notify::mapped', () => this.sync());
     }
 
     set(text, playing) {
         this.playing = playing;
         if (this.label.text === text) {
-            this.syncPlayback();
+            this.sync();
             return;
         }
         this.label.text = text;
@@ -38,31 +38,28 @@ export class Marquee {
     }
 
     sync() {
-        const overflow = this.actor.mapped && this.label.width > this.actor.width;
+        const overflow = this.row.mapped && this.label.width > this.actor.width;
         this.copy.visible = overflow;
         const distance = overflow ? this.copy.x - this.label.x : 0;
-        if (distance === this.distance)
-            return;
-        this.distance = distance;
-        this.row.remove_transition('translation-x');
-        this.row.translation_x = 0;
-        if (distance <= 0)
-            return;
-        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        this.row.ease({
-            translation_x: -distance,
-            duration: Math.round(distance / scale / 26 * 1000),
-            mode: Clutter.AnimationMode.LINEAR,
-            repeatCount: -1,
-        });
-        this.syncPlayback();
-    }
+        if (distance !== this.distance) {
+            this.row.remove_transition('translation-x');
+            this.row.translation_x = 0;
+            this.distance = distance;
+        }
 
-    syncPlayback() {
         const scroll = this.row.get_transition('translation-x');
-        if (this.playing)
-            scroll?.start();
-        else
+        if (!this.playing) {
             scroll?.pause();
+        } else if (scroll) {
+            scroll.start();
+        } else if (distance > 0) {
+            const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+            this.row.ease({
+                translation_x: -distance,
+                duration: Math.round(distance / scale / 26 * 1000),
+                mode: Clutter.AnimationMode.LINEAR,
+                repeatCount: -1,
+            });
+        }
     }
 }

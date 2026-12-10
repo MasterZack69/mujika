@@ -80,7 +80,7 @@ export class Cover {
                 this.icon.gicon = circularIcon(image);
                 this.icon.ease({
                     rotation_angle_z: 360,
-                    duration: 18000,
+                    duration: 10000,
                     mode: Clutter.AnimationMode.LINEAR,
                     repeatCount: -1,
                 });
