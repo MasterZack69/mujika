@@ -1,8 +1,9 @@
-import Clutter from 'gi://Clutter';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
+
+import {syncLoop} from './animation.js';
 
 function readAsync(object, start, finish, ...args) {
     return new Promise((resolve, reject) => {
@@ -17,7 +18,7 @@ function readAsync(object, start, finish, ...args) {
 }
 
 function circularIcon(image) {
-    const pixbuf = image.add_alpha(false, 0, 0, 0);
+    const pixbuf = image.has_alpha ? image : image.add_alpha(false, 0, 0, 0);
     const size = Math.min(pixbuf.width, pixbuf.height);
     const x0 = Math.floor((pixbuf.width - size) / 2);
     const y0 = Math.floor((pixbuf.height - size) / 2);
@@ -43,7 +44,7 @@ export class Cover {
     constructor(icon) {
         this.icon = icon;
         icon.set_pivot_point(0.5, 0.5);
-        this.session = new Soup.Session({timeout: 10});
+        icon.connect('notify::mapped', () => this.syncRotation());
     }
 
     async set(url, playing) {
@@ -64,6 +65,7 @@ export class Cover {
         let stream;
         try {
             if (/^https?:\/\//i.test(url)) {
+                this.session ??= new Soup.Session({timeout: 10});
                 const message = Soup.Message.new('GET', url);
                 stream = await readAsync(this.session, 'send_async', 'send_finish',
                     message, GLib.PRIORITY_DEFAULT, request);
@@ -78,12 +80,6 @@ export class Cover {
                 stream, 64, 64, true, request);
             if (!request.is_cancelled()) {
                 this.icon.gicon = circularIcon(image);
-                this.icon.ease({
-                    rotation_angle_z: 360,
-                    duration: 10000,
-                    mode: Clutter.AnimationMode.LINEAR,
-                    repeatCount: -1,
-                });
                 this.syncRotation();
             }
         } catch (error) {
@@ -96,15 +92,12 @@ export class Cover {
     }
 
     syncRotation() {
-        const spin = this.icon.get_transition('rotation-angle-z');
-        if (this.playing)
-            spin?.start();
-        else
-            spin?.pause();
+        if (this.icon.gicon instanceof GdkPixbuf.Pixbuf)
+            syncLoop(this.icon, 'rotation-angle-z', 360, 10000, this.playing);
     }
 
     destroy() {
         this.request?.cancel();
-        this.session.abort();
+        this.session?.abort();
     }
 }

@@ -1,6 +1,8 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
+import {syncLoop} from './animation.js';
+
 // The fixed-layout viewport allocates its children at their natural width.
 export class Marquee {
     constructor() {
@@ -47,19 +49,9 @@ export class Marquee {
             this.distance = distance;
         }
 
-        const scroll = this.row.get_transition('translation-x');
-        if (!this.playing) {
-            scroll?.pause();
-        } else if (scroll) {
-            scroll.start();
-        } else if (distance > 0) {
+        if (distance > 0) {
             const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-            this.row.ease({
-                translation_x: -distance,
-                duration: Math.round(distance / scale / 26 * 1000),
-                mode: Clutter.AnimationMode.LINEAR,
-                repeatCount: -1,
-            });
+            syncLoop(this.row, 'translation-x', -distance, distance / scale / 26 * 1000, this.playing);
         }
     }
 }

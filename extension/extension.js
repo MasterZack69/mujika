@@ -140,11 +140,12 @@ export default class Mujika extends Extension {
         try {
             this.process = Gio.Subprocess.new(['@MUJIKAD@'], Gio.SubprocessFlags.STDOUT_PIPE);
             const stream = new Gio.DataInputStream({base_stream: this.process.get_stdout_pipe()});
+            const decoder = new TextDecoder();
             while (!cancel.is_cancelled()) {
                 const [line] = await stream.read_line_async(GLib.PRIORITY_DEFAULT, cancel);
                 if (line === null || cancel.is_cancelled())
                     break;
-                this.show(JSON.parse(new TextDecoder().decode(line)));
+                this.show(JSON.parse(decoder.decode(line)));
             }
         } catch (error) {
             if (!cancel.is_cancelled())
