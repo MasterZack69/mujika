@@ -23,8 +23,18 @@ export class Marquee {
         this.actor.add_child(this.row);
         this.actor.connect('notify::allocation', () => this.sync());
         this.label.connect('notify::allocation', () => this.sync());
-        this.copy.connect('notify::allocation', () => this.sync());
-        this.row.connect('notify::mapped', () => this.sync());
+        this.row.connect('style-changed', () => this.sync());
+        this.row.connect('notify::mapped', () => {
+            if (!this.row.mapped) {
+                this.actor.remove_transition('opacity');
+                this.actor.opacity = 255;
+                if (this.fading) {
+                    this.fading = false;
+                    this.replaceText(this.nextText);
+                }
+            }
+            this.sync();
+        });
     }
 
     set(text, playing) {
@@ -58,16 +68,23 @@ export class Marquee {
     }
 
     sync() {
-        const overflow = this.row.mapped && this.label.width > this.actor.width;
+        if (!this.row.mapped) {
+            this.row.get_transition('translation-x')?.pause();
+            return;
+        }
+        const [, textWidth] = this.label.get_preferred_width(-1);
+        const overflow = textWidth > this.actor.width;
         this.copy.visible = overflow;
-        const distance = overflow ? this.copy.x - this.label.x : 0;
+        const distance = overflow ? textWidth + this.row.get_theme_node().get_length('spacing') : 0;
         if (distance !== this.distance) {
             this.row.remove_transition('translation-x');
             this.row.translation_x = 0;
             this.distance = distance;
         }
 
-        if (distance > 0) {
+        if (!overflow) {
+            this.row.translation_x = Math.round((this.actor.width - textWidth) / 2);
+        } else if (distance > 0) {
             const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
             syncLoop(this.row, 'translation-x', -distance, distance / scale / 26 * 1000, this.playing);
         }
