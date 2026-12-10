@@ -28,10 +28,9 @@ export default class Mujika extends Extension {
             y_align: Clutter.ActorAlign.CENTER,
         });
         this.button.set_child(pill);
-        const icon = new St.Icon({style_class: 'mujika-cover', y_align: Clutter.ActorAlign.CENTER});
-        this.cover = new Cover(icon);
+        this.cover = new Cover();
         this.marquee = new Marquee();
-        pill.add_child(icon);
+        pill.add_child(this.cover.actor);
         pill.add_child(this.marquee.actor);
         this.button.connect('clicked', (_actor, button) => {
             if (button === 3)
@@ -126,10 +125,12 @@ export default class Mujika extends Extension {
             this.resetSwipe();
         this.player = player;
         this.button.visible = Boolean(player);
-        const playing = player?.status === 'Playing';
-        this.cover.set(player?.track.art ?? '', playing);
-        if (!player)
+        if (!player) {
+            this.cover.clear();
             return;
+        }
+        const playing = player.status === 'Playing';
+        this.cover.set(player.track.art, playing);
         const {title, artist} = player.track;
         const text = [title, artist].filter(Boolean).join(' - ').replace(/\s+/g, ' ').trim();
         this.button.accessible_name = text;

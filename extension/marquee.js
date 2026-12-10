@@ -29,10 +29,28 @@ export class Marquee {
 
     set(text, playing) {
         this.playing = playing;
-        if (this.label.text === text) {
+        this.nextText = text;
+        if (this.fading || this.label.text === text) {
             this.sync();
             return;
         }
+        if (this.label.text && this.actor.mapped) {
+            this.fading = true;
+            this.actor.ease({
+                opacity: 0,
+                duration: 70,
+                onComplete: () => {
+                    this.fading = false;
+                    this.replaceText(this.nextText);
+                    this.actor.ease({opacity: 255, duration: 130});
+                },
+            });
+        } else {
+            this.replaceText(text);
+        }
+    }
+
+    replaceText(text) {
         this.label.text = text;
         this.copy.text = text;
         this.distance = null;
