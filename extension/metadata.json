@@ -1,0 +1,8 @@
+{
+  "uuid": "mujika@masterzack69",
+  "name": "Mujika",
+  "description": "The current song and playback controls in the top bar.",
+  "shell-version": ["51"],
+  "url": "https://github.com/MasterZack69/mujika",
+  "version": 1
+}
