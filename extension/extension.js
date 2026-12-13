@@ -76,7 +76,7 @@ export default class Mujika extends Extension {
         if (!this.swiped && Math.abs(this.dx) >= 1 &&
             Math.abs(this.dx) > Math.abs(this.dy) * 1.4) {
             this.swiped = true;
-            this.call(PLAYER, this.dx < 0 ? 'Previous' : 'Next').catch(() => {});
+            this.call(PLAYER, this.dx < 0 ? 'Next' : 'Previous').catch(() => {});
         }
         return Clutter.EVENT_STOP;
     }

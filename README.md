@@ -5,8 +5,8 @@ A now-playing music pill for GNOME Shell. Like all the other extensions by me, t
 | Touchpad | Action |
 | --- | --- |
 | Click | Play or pause |
-| Swipe left with two fingers | Previous track |
-| Swipe right with two fingers | Next track |
+| Swipe left with two fingers | Next track |
+| Swipe right with two fingers | Previous track |
 | Two-finger click (secondary click) | Raise the player window |
 
 I don't have a mouse :(
