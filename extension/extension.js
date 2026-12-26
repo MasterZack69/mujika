@@ -40,12 +40,15 @@ export default class Mujika extends Extension {
         });
         this.button.connect('scroll-event', (_actor, event) => this.scroll(event));
 
-        const box = Main.panel._rightBox;
-        box.insert_child_at_index(this.button, 0);
-        box.connectObject('child-added', () => {
-            if (box.get_first_child() !== this.button)
-                box.set_child_at_index(this.button, 0);
-        }, this.button);
+        const box = Main.panel._leftBox;
+        box.insert_child_at_index(this.button, Math.min(2, box.get_n_children()));
+        const placeAfterTemporion = () => {
+            const temporion = Main.panel.statusArea.temporion?.container;
+            if (temporion?.get_parent() === box && temporion.get_next_sibling() !== this.button)
+                box.set_child_above_sibling(this.button, temporion);
+        };
+        placeAfterTemporion();
+        box.connectObject('child-added', placeAfterTemporion, this.button);
         this.resetSwipe();
         this.watch(this.cancel);
     }
